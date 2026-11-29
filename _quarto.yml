@@ -17,7 +17,6 @@ format:
     code-fold: true
     code-summary: Show analysis code
     code-tools: false
-    smooth-scroll: true
     link-external-newwindow: true
     fig-format: png
     fig-dpi: 180
