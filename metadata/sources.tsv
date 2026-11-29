@@ -1,0 +1,6 @@
+resource	version	url	sha256	license
+CGMacros archive	1.0.0	https://physionet.org/files/cgmacros/1.0.0/CGMacros_dateshifted365.zip	05c8b0e6f1a2757050aced55ce4bf6ab2ac9b30f2fd8ca193056812d9c621d4d	CC-BY-NC-SA-4.0
+Publisher checksums	1.0.0	https://physionet.org/files/cgmacros/1.0.0/SHA256SUMS.txt		CC-BY-NC-SA-4.0
+Bio data dictionary	1.0.0	https://physionet.org/files/cgmacros/1.0.0/DataDictionary_Bio.csv	2d5b4c27873284ddbf218df51172b69ffa9caf6e97a3a122977b7a2761da4c61	CC-BY-NC-SA-4.0
+CGM data dictionary	1.0.0	https://physionet.org/files/cgmacros/1.0.0/DataDictionary_CGMacros-00X.csv	db7bf114d61b90fc5de43fed5e5cd6ba33af37e900a706e1b5747d7b0ffac3f8	CC-BY-NC-SA-4.0
+Data license	1.0.0	https://physionet.org/files/cgmacros/1.0.0/LICENSE.txt	a2370e85832c5505829d586629b8806e597f5047688315626287bf0a956ca9f6	CC-BY-NC-SA-4.0

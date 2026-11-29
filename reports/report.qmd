@@ -1,0 +1,206 @@
+---
+title: "Does time of day help estimate HbA1c?"
+author: Mingzhi Chen
+date: 2026-11-29
+subtitle: "CBIO7501 capstone project"
+description: "A participant-level comparison of simple glucose representations in CGMacros."
+---
+
+```{python}
+#| include: false
+import importlib.metadata
+import json
+import platform
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+from IPython.display import Markdown, display
+
+sys.path.insert(0, str(Path.cwd() / "scripts"))
+from common import ROOT, MODELS, settings
+from figures import cohort, representation, performance
+
+cfg = settings()
+info = json.loads((ROOT / "results/cohort.json").read_text())
+quality = pd.read_csv(ROOT / "data/processed/quality.csv")
+eligible = quality[quality.included]
+metrics = pd.read_csv(ROOT / "results/metrics.csv").set_index("model")
+contrasts = pd.read_csv(ROOT / "results/contrasts.csv").set_index("candidate")
+features = json.loads((ROOT / "results/feature_sets.json").read_text())
+primary = contrasts.loc["time6"]
+best = metrics.mae.idxmin()
+```
+
+## Question
+
+Two people can have similar average glucose but different patterns over the day. This project asks whether those time patterns help estimate laboratory HbA1c. It compares simple glucose summaries with normalized histograms, first across the whole record and then within fixed clock-time periods.
+
+The outcome is **HbA1c measured at enrolment**. The glucose records follow that visit. This analysis estimates a person's baseline HbA1c from their recorded glucose pattern; it does not evaluate a future clinical forecast.
+
+```{python}
+#| echo: false
+#| output: asis
+direction = "lower" if primary.mae_reduction >= 0 else "higher"
+support = ("The interval includes zero, so the estimated gain is uncertain."
+           if primary.low <= 0 <= primary.high else
+           "The conditional interval excludes zero; it still does not account for all training-set uncertainty.")
+display(Markdown(f'''**Summary.** The lowest mean absolute error came from <strong>{MODELS[best].lstrip('+ ').lower()}</strong>
+({metrics.loc[best, 'mae']:.3f} HbA1c percentage points).
+The four-period model had {abs(primary.mae_reduction):.3f} points {direction} error than the overall-histogram model.
+Its paired 95% bootstrap interval for error reduction was {primary.low:.3f} to {primary.high:.3f} points.
+{support}'''))
+```
+
+## Data and quality checks
+
+The source is [CGMacros v1.0.0](https://doi.org/10.13026/3z8q-x658). This analysis uses the Dexcom glucose column and the laboratory outcome in `bio.csv`. Each participant contributes one feature vector and one HbA1c value. Participant identifiers link files and define the evaluation splits; they are excluded from the predictors.
+
+The publisher has already interpolated the Dexcom measurements onto one-minute rows. These rows are used to describe the distribution of glucose over recorded time. They do not increase the number of independent participants. The code adds missing timestamps to a one-minute grid, keeps their glucose values missing, and performs no further interpolation.
+
+```{python}
+#| echo: false
+#| output: asis
+excluded = quality[~quality.included]
+display(Markdown(
+    f"**{info['included']} of {info['available']} participants** passed the prespecified coverage rules: "
+    f"at least {cfg['min_valid_hours']} valid hours overall and {cfg['min_period_hours']} valid hours "
+    "within each six-hour clock-time period, accumulated across the record. "
+    f"Eligible HbA1c values span **{eligible.hba1c.min():.1f}–{eligible.hba1c.max():.1f}%**. "
+    f"Median valid recording time is **{eligible.valid_hours.median()/24:.1f} days**. "
+    f"Median coverage of the first-to-last timestamp window is **{100*eligible.coverage.median():.1f}%**."
+))
+if not excluded.empty:
+    display(Markdown("Excluded records:\n\n" + excluded[["subject", "valid_hours", "reason"]].to_markdown(index=False, floatfmt=".1f")))
+display(Markdown(
+    f"Timestamp checks found {int(quality.bad_timestamps.sum())} unparseable timestamps and "
+    f"{int(quality.duplicate_timestamps.sum())} duplicate timestamps. "
+    "Coverage denominators include gaps within each participant's recorded window, including partial boundary days."
+))
+```
+
+Glucose outside 40–400 mg/dL is treated as invalid. Values are binned only after that screen. HbA1c is used in percentage units: the supplied values and the dataset description support this interpretation, although the supplementary data dictionary labels the column as mmol/mol. The values are retained without a unit conversion; this discrepancy is recorded in the [metadata notes](../metadata/README.md).
+
+```{python}
+#| label: fig-cohort
+#| fig-cap: "Eligible participants and glucose coverage. Each dot in panel B represents a person; orange lines show medians. Coverage is the fraction of valid one-minute rows within the recorded window for that clock-time period."
+#| fig-alt: "HbA1c distribution in eligible participants and four groups of participant-level glucose coverage measurements across the day."
+cohort()
+plt.show()
+```
+
+## Representations and evaluation
+
+All learned models use ridge regression. This keeps the model family fixed while the input representation changes.
+
+```{python}
+#| echo: false
+#| output: asis
+description = {
+    "mean": "Training-fold mean HbA1c; ignores glucose",
+    "summary": "Mean glucose, standard deviation, time in 70–180 mg/dL",
+    "global": "Summaries plus one normalized glucose histogram",
+    "time6": "Overall features plus four six-hour histograms",
+    "time12": "Overall features plus two twelve-hour histograms (sensitivity)",
+}
+table = pd.DataFrame([{"Model": MODELS[k], "Predictors": 0 if k == "mean" else len(features[k]),
+                       "Representation": description[k]} for k in MODELS])
+display(Markdown(table.to_markdown(index=False)))
+```
+
+The histogram boundaries are 40, 70, 100, 130, 160, 190, 250 and 401 mg/dL. Intervals include their lower boundary and exclude their upper boundary, except the final interval. Each histogram sums to one using its own valid readings. The primary time-aware model uses 00:00–06:00, 06:00–12:00, 12:00–18:00 and 18:00–24:00. The two-period sensitivity analysis uses 00:00–12:00 and 12:00–24:00. Both are reported; the time partition was fixed before inspecting model results.
+
+Dates are shifted by the data provider by whole days. Time periods use the clock times in the files without further timezone conversion. The histograms are a coarse representation of a glucose distribution, rather than a fitted continuous density.
+
+```{python}
+#| label: fig-representation
+#| fig-cap: "How a glucose record becomes predictors. The example is the lowest-numbered eligible participant, selected without reference to model performance. Panel A shows the first 48 hours; panels B and C summarize the entire eligible record. Numbers in C are within-period percentages, rounded for display."
+#| fig-alt: "Example glucose trace, overall glucose histogram, and a four-row heatmap showing how the glucose histogram changes across clock-time periods."
+representation(info["example_subject"])
+plt.show()
+```
+
+**Evaluation is at the participant level.** Five outer folds, repeated five times, produce five held-out predictions for each person and model. Four inner folds choose the ridge penalty by MAE from 0.01, 0.1, 1, 10, 100, 1,000 and 10,000. Standardization is fitted inside each training fold through a scikit-learn pipeline. All models share the same outer splits; the ridge models also share the same inner splits. The seed, bins and coverage rules are stored in `config/analysis.yaml`.
+
+The main metric is mean absolute error (MAE), in HbA1c percentage points. Errors are calculated separately for each held-out prediction, averaged over repeats within a person, and then averaged over people. RMSE uses the same procedure with squared errors. A paired comparison subtracts the candidate's error from the reference model's error, so positive values favor the candidate.
+
+The 95% intervals use 5,000 bootstrap resamples of people, keeping model errors paired and repeats together. **These intervals are conditional on the existing cross-validation predictions.** The bootstrap does not retrain models, and predictions share training data. The intervals describe variation across the evaluated people, with incomplete coverage of model-fitting uncertainty.
+
+## Results
+
+```{python}
+#| echo: false
+#| output: asis
+result_table = metrics.loc[list(MODELS)].copy()
+result_table["Model"] = [MODELS[k] for k in result_table.index]
+result_table["MAE"] = result_table.mae.map(lambda x: f"{x:.3f}")
+result_table["RMSE"] = result_table.rmse.map(lambda x: f"{x:.3f}")
+result_table["Conditional 95% interval for MAE"] = result_table.apply(lambda r: f"{r.mae_low:.3f}–{r.mae_high:.3f}", axis=1)
+display(Markdown(result_table[["Model", "MAE", "RMSE", "Conditional 95% interval for MAE"]].to_markdown(index=False, disable_numparse=True)))
+```
+
+```{python}
+#| label: fig-performance
+#| fig-cap: "Held-out results. A: MAE and participant-bootstrap intervals. B: one point per participant, using the mean of five held-out predictions; the dashed line marks exact agreement. Averaging predictions in this display differs from averaging errors for the main metric. C: positive bars indicate lower error from four time periods than from the overall histogram. D: paired error reductions and conditional bootstrap intervals. The asterisk marks the prespecified two-period sensitivity analysis."
+#| fig-alt: "Comparison of five models' held-out errors, observed versus estimated HbA1c, individual error reductions, and paired uncertainty intervals for two time partitions."
+performance()
+plt.show()
+```
+
+```{python}
+#| echo: false
+#| output: asis
+display(Markdown(
+    f"The four-period model reduced error for **{int(primary.people_improved)} of {int(primary.n)} people** "
+    "relative to the overall-histogram model. "
+    f"The two-period sensitivity analysis gave a mean reduction of **{contrasts.loc['time12', 'mae_reduction']:.3f} points** "
+    f"(conditional interval {contrasts.loc['time12', 'low']:.3f} to {contrasts.loc['time12', 'high']:.3f}). "
+    "The comparison should be read alongside the simple-summary model, which provides a lower-complexity reference."
+))
+```
+
+## Interpretation and limits
+
+In this run, simple glucose summaries gave the smallest error. Time-of-day histograms slightly improved on the overall histogram, but the paired interval included zero. This provides little evidence that adding clock-time distributions improves estimation in this small cohort.
+
+The added histograms produce many correlated predictors relative to the number of participants. Ridge regression limits their coefficients, but a richer representation can still add noise. This is one plausible explanation for the result, rather than a tested causal explanation.
+
+The study has several limits:
+
+- A small, single-source cohort gives uncertain estimates of performance in new populations. There is no independent external test set.
+- HbA1c and CGM reflect different observation windows. The analysis evaluates a cross-sectional association rather than replacement of a laboratory measurement.
+- The provider's interpolation smooths the glucose records. Missingness may differ by person and time of day, and the coverage screen can change who is represented.
+- The bins and clock periods are coarse. Meal timing, sleep and other context are not aligned across participants.
+- Repeated cross-validation stabilizes a comparison within this dataset; it does not create additional independent participants. The conditional bootstrap leaves training-set uncertainty partly unmeasured.
+
+## Reproduce this report
+
+From the repository root, with [Pixi](https://pixi.sh) installed:
+
+```bash
+pixi install --locked
+pixi run reproduce
+pixi run test
+pixi run python scripts/check.py
+```
+
+The workflow downloads the official archive, verifies its SHA-256, extracts and verifies the 46 required CSV files, builds participant features, evaluates the models and executes this Quarto report. Raw files are read-only. Later runs verify and reuse them. All quantitative figures are generated by `scripts/figures.py` during rendering and exported as PNG, SVG and PDF.
+
+Outputs include `reports/report.html`, `results/metrics.csv`, `results/contrasts.csv`, `results/predictions.csv`, `results/folds.json`, the figures, and a participant quality table in `data/processed/quality.csv`. These generated files are excluded from Git. The HTML embeds its images and styling for local viewing or sharing.
+
+```{python}
+#| echo: false
+#| output: asis
+versions = {name: importlib.metadata.version(name) for name in ["numpy", "pandas", "scikit-learn", "matplotlib"]}
+versions["Python"] = platform.python_version()
+display(Markdown("**Software used in this render:** " + "; ".join(f"{k} {v}" for k, v in versions.items()) + ". Exact packages are recorded in `pixi.lock`."))
+```
+
+## Sources and reuse
+
+- Gutierrez-Osuna R, Kerr D, Mortazavi B, Das A. **CGMacros v1.0.0.** PhysioNet, 2025. [Dataset DOI](https://doi.org/10.13026/3z8q-x658).
+- Das A et al. **CGMacros: a scientific dataset for personalized nutrition and diet monitoring.** Scientific Data, 2025. [Paper](https://doi.org/10.1038/s41597-025-05851-7).
+- Pollard T et al. **PhysioNet as a global platform for biomedical research.** Nature Health, 2026. [Platform paper](https://doi.org/10.1038/s44360-026-00096-z).
+
+Code: MIT. Original project prose: CC BY 4.0. CGMacros and shared data-derived tables or figures: CC BY-NC-SA 4.0, with attribution to the dataset authors. See `LICENSES.md` for scope. Contact: [Mingzhi Chen](mailto:Mingzhi.Chen@mbzuai.ac.ae).

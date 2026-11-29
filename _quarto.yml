@@ -1,0 +1,23 @@
+project:
+  type: default
+  execute-dir: project
+
+execute:
+  freeze: false
+  cache: false
+
+format:
+  html:
+    theme: cosmo
+    embed-resources: true
+    toc: true
+    toc-title: On this page
+    toc-depth: 2
+    code-fold: true
+    code-summary: Show analysis code
+    code-tools: false
+    link-external-newwindow: true
+    fig-format: png
+    fig-dpi: 180
+
+jupyter: python3

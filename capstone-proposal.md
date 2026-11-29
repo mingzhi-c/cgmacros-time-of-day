@@ -4,7 +4,7 @@ Mingzhi Chen | CBIO7501 Capstone Proposal
 
 ## Project description
 
-I will use CGMacros to compare simple ways of representing continuous glucose monitoring (CGM) data. This project follows P9, “Time-Varying Glucodensities,” from Statistical Methods for Digital Health. I will estimate each participant’s laboratory HbA1c using glucose summaries, an overall glucose distribution, and distributions that retain time of day. HbA1c was measured at enrolment, so this is a cross-sectional estimation study, not a forecast of future disease.
+I will use CGMacros to compare simple ways of representing continuous glucose monitoring (CGM) data. I will estimate each participant’s laboratory HbA1c using glucose summaries, an overall glucose distribution, and distributions that retain time of day. HbA1c was measured at enrolment, so this is a cross-sectional estimation study.
 
 ## Scientific question
 
@@ -12,7 +12,7 @@ Does retaining time of day in a glucose-distribution representation improve out-
 
 I will use one CGM device (Dexcom) and one row of features per participant. Three ridge-regression models will use: (1) mean glucose, standard deviation, and time in range; (2) these summaries plus a normalized whole-record glucose histogram; and (3) the same features plus histograms for four fixed six-hour periods. Glucose bins and time periods will be specified in a configuration file. This provides a simple approximation to time-conditional glucodensities. A training-set mean predictor will provide a baseline.
 
-Evaluation will use participant-level nested cross-validation, with identical outer splits for all models and all learned preprocessing and tuning confined to training folds. I will report MAE, RMSE, paired error differences, and participant-level bootstrap uncertainty. I will examine missing-data coverage by time period and discuss the small sample size and interpolated CGM values. The core project uses CPU-based models. A Transformer comparison may be explored later, outside this capstone’s scope.
+Evaluation will use participant-level nested cross-validation, with identical outer splits for all models and all learned preprocessing and tuning confined to training folds. I will report MAE, RMSE and paired error differences. Participant bootstrap intervals will describe variation conditional on the held-out predictions. A two-period representation will provide a fixed sensitivity analysis. I will examine coverage by time period and discuss the small sample size and interpolated CGM values. All models run on a CPU.
 
 ## GitHub repository and reproducibility
 
