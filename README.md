@@ -10,6 +10,10 @@ It is a small, cross-sectional analysis: HbA1c was measured at enrolment and CGM
 
 [Download report](https://github.com/mingzhi-c/cgmacros-time-of-day/releases/latest/download/report.html) · [Report source](reports/report.qmd) · [Project proposal](capstone-proposal.md) · [Data notes](metadata/README.md) · [Methods](docs/methods.md)
 
+![Analysis overview: CGM readings from 44 participants become summary statistics, overall glucose histograms and time-of-day histograms. Separate ridge models estimate baseline HbA1c under participant-level nested cross-validation.](assets/workflow-overview.png)
+
+*Analysis overview. The sensor is a schematic illustration. Example glucose profiles are from CGMacros participant 001; the scatter shows mean out-of-fold predictions from the summary model. Figure derived from [CGMacros v1.0.0](https://doi.org/10.13026/3z8q-x658), CC BY-NC-SA 4.0.*
+
 ## Main result
 
 Of 45 participants, 44 met the fixed coverage rules. Simple glucose summaries gave the lowest held-out mean absolute error. Adding four time periods slightly improved on the overall histogram, with an uncertain gain.
@@ -59,7 +63,7 @@ The workflow is `download → features → evaluate → report`. The first run d
 | `data/processed/quality.csv` | Inclusion decision and coverage for each participant |
 | `data/processed/features.csv` | One row of features and outcome per eligible participant |
 
-Generated tables, figures, environments and raw data are ignored by Git. The report recomputes its tables and plots from the pipeline outputs on every render. Fixed seeds and split records make the comparison auditable; tiny floating-point differences across platforms are possible.
+Pipeline-generated tables and figures, environments and raw data are ignored by Git. The static README overview is stored in `assets/`. The report recomputes its tables and plots from the pipeline outputs on every render. Fixed seeds and split records make the comparison auditable; tiny floating-point differences across platforms are possible.
 
 ## What's in the repository?
 
