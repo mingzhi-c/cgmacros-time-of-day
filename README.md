@@ -1,8 +1,8 @@
-![Clock-time glucose illustration](assets/cover.webp)
-
 # Does time of day help estimate HbA1c?
 
-**CGMacros · participant-level evaluation · reproducible with Pixi**
+[![Reproduce](https://github.com/mingzhi-c/cgmacros-time-of-day/actions/workflows/reproduce.yml/badge.svg)](https://github.com/mingzhi-c/cgmacros-time-of-day/actions/workflows/reproduce.yml)
+[![License: MIT](https://img.shields.io/badge/code-MIT-blue.svg)](LICENSE)
+[![Data: CGMacros](https://img.shields.io/badge/data-CGMacros%20v1.0.0-lightgrey.svg)](https://doi.org/10.13026/3z8q-x658)
 
 Two glucose records can have similar averages but different daily patterns. This project tests whether retaining clock time in glucose histograms helps estimate a participant's laboratory HbA1c.
 
@@ -42,7 +42,7 @@ pixi run test
 pixi run python scripts/check.py
 ```
 
-The workflow is `download → features → evaluate → report`. The first run downloads the official 657 MB archive and extracts only 46 CSV files (about 47 MB); most archive content consists of material this analysis does not use. Later runs verify and reuse the raw CSVs. The archive and raw files stay local and are excluded from Git. The decorative cover is bundled; reproduction makes no image-generation API calls.
+The workflow is `download → features → evaluate → report`. The first run downloads the official 657 MB archive and extracts only 46 CSV files (about 47 MB); most archive content consists of material this analysis does not use. Later runs verify and reuse the raw CSVs. The archive and raw files stay local and are excluded from Git.
 
 **Hardware:** a CPU laptop is sufficient; no GPU is used. Allow about 4 GB of free disk for the environment, archive and outputs, and 4 GB of RAM. The lock file targets Apple Silicon macOS (`osx-arm64`) and x86-64 Linux (`linux-64`). Internet access is required for the initial environment and data download. Download time depends on the connection; the analysis itself is small. GitHub Actions is configured to run the Linux workflow from a clean checkout.
 
@@ -70,7 +70,6 @@ reports/report.qmd       Executable Quarto report
 tests/                   Checks for feature logic, metrics and missing-data handling
 metadata/                Sources, licenses, data dictionaries and SHA-256 manifests
 docs/                    Method decisions and peer-reproduction instructions
-assets/                  Report styling and decorative cover
 .github/workflows/       Clean-checkout reproduction workflow
 pixi.toml + pixi.lock     Tasks and exact software environment
 ```

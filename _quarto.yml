@@ -8,8 +8,7 @@ execute:
 
 format:
   html:
-    theme: flatly
-    css: assets/report.css
+    theme: cosmo
     embed-resources: true
     toc: true
     toc-title: On this page
@@ -20,7 +19,5 @@ format:
     link-external-newwindow: true
     fig-format: png
     fig-dpi: 180
-    title-block-banner: false
-    page-layout: full
 
 jupyter: python3
