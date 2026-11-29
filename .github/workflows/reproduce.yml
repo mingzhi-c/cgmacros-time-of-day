@@ -1,0 +1,43 @@
+name: Reproduce
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Fresh clone
+        uses: actions/checkout@v7
+      - name: Install Pixi and the locked environment
+        uses: prefix-dev/setup-pixi@v0.11.2
+        with:
+          pixi-version: v0.83.0
+          locked: true
+      - name: Reproduce from the public data
+        run: pixi run reproduce
+      - name: Check analysis and outputs
+        run: |
+          pixi run test
+          pixi run python scripts/check.py
+      - name: Check tracked files remain unchanged
+        run: |
+          git diff --exit-code
+          test -z "$(git ls-files --others --exclude-standard)"
+      - name: Keep report and results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hba1c-report
+          path: |
+            reports/report.html
+            results/
+            data/processed/quality.csv
+          if-no-files-found: ignore
+          retention-days: 14

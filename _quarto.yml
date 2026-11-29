@@ -1,0 +1,27 @@
+project:
+  type: default
+  execute-dir: project
+
+execute:
+  freeze: false
+  cache: false
+
+format:
+  html:
+    theme: flatly
+    css: assets/report.css
+    embed-resources: true
+    toc: true
+    toc-title: On this page
+    toc-depth: 2
+    code-fold: true
+    code-summary: Show analysis code
+    code-tools: false
+    smooth-scroll: true
+    link-external-newwindow: true
+    fig-format: png
+    fig-dpi: 180
+    title-block-banner: false
+    page-layout: full
+
+jupyter: python3

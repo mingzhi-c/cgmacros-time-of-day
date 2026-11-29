@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "Please cite this project and the CGMacros dataset when reusing this analysis. Include the release tag or commit used."
+title: "Does time of day help estimate HbA1c? A CGMacros analysis"
+type: software
+authors:
+  - family-names: Chen
+    given-names: Mingzhi
+    affiliation: Mohamed bin Zayed University of Artificial Intelligence
+    email: Mingzhi.Chen@mbzuai.ac.ae
+repository-code: "https://github.com/mingzhi-c/cgmacros-time-of-day"
+url: "https://github.com/mingzhi-c/cgmacros-time-of-day"
+license: MIT
+keywords:
+  - continuous glucose monitoring
+  - HbA1c
+  - reproducibility
+  - ridge regression
