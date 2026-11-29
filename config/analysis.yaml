@@ -1,0 +1,14 @@
+seed: 20261129
+device: Dexcom GL
+target: A1c PDL (Lab)
+valid_glucose: [40, 400]
+time_in_range: [70, 180]
+glucose_bins: [40, 70, 100, 130, 160, 190, 250, 401]
+period_hours: [6, 12]
+min_valid_hours: 120
+min_period_hours: 12
+outer_folds: 5
+outer_repeats: 5
+inner_folds: 4
+ridge_alphas: [0.01, 0.1, 1, 10, 100, 1000, 10000]
+bootstrap_samples: 5000
