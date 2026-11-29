@@ -8,7 +8,7 @@ Two glucose records can have similar averages but different daily patterns. This
 
 It is a small, cross-sectional analysis: HbA1c was measured at enrolment and CGM followed that visit. Each person contributes one feature vector. The purpose is to compare representations under the same evaluation procedure.
 
-[Report source](reports/report.qmd) · [Project proposal](capstone-proposal.md) · [Data notes](metadata/README.md) · [Methods](docs/methods.md)
+[Download report](https://github.com/mingzhi-c/cgmacros-time-of-day/releases/latest/download/report.html) · [Report source](reports/report.qmd) · [Project proposal](capstone-proposal.md) · [Data notes](metadata/README.md) · [Methods](docs/methods.md)
 
 ## Main result
 
